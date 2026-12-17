@@ -3,7 +3,7 @@
 **Approved**: 2026-12-17 - user: "Aprovo o plano"
 **Settled mid-build:** none
 **Review:** sent at dc9bf74
-**Fix pass:** 
+**Fix pass:** done - no changes needed (review.md: no findings; notes only)
 **Break the plan:** round 1 - critical: 1, high: 3 - critical (editar outro campo do profissional apaga o vínculo porque o formulário só lê a lista pública) virou o `GET /admin/professionals` com `user`, a regra de que `user_email` ausente não muda o vínculo e o criterion 17; high 2 (fuso do servidor) fica como suposição 7 e fora de escopo, igual ao MVP-4; high 3 (SPA nunca relê o usuário) virou o criterion 18; high 4 (conclusão contra cancelamento, e cancelar horário já passado) virou o criterion 19, a regra de cancelar só antes do início (criterion 20) e a linha nova de Must never
 
 ## Problem

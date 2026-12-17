@@ -99,7 +99,7 @@ A grade semanal permanece o padrão. O que falta é a exceção.
 
 **Testes:** dentro do prazo → 422; fora do prazo → 200 e `estorno` criado; segundo cancelamento não duplica estorno; admin cancela em cima da hora.
 
-### MVP-5 — O profissional entra na própria agenda
+### MVP-5 — O profissional entra na própria agenda ✅ Concluído em 2026-12-17
 
 Hoje só o admin vê a operação. O profissional precisa ver o próprio dia e encerrar o atendimento, sem virar admin e sem ver a agenda dos colegas.
 
