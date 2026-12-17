@@ -249,6 +249,16 @@ export const api = {
         if (!res.ok) throw body;
         return body;
     },
+    async professionalUpdateBooking(id, status) {
+        const res = await fetch(`${API_URL}/professional/bookings/${id}`, {
+            method: "PATCH",
+            headers: getHeaders(),
+            body: JSON.stringify({ status }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
     // Admin Professional Blocks
     async adminGetBlocks(professionalId) {
         const res = await fetch(`${API_URL}/admin/professionals/${professionalId}/blocks`, {

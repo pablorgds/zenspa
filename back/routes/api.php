@@ -27,6 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Professional routes: a user linked to a professional, scoped by that link
     Route::middleware('professional')->prefix('professional')->group(function () {
         Route::get('/agenda', [ProfessionalAgendaController::class, 'agenda']);
+        Route::patch('/bookings/{booking}', [ProfessionalAgendaController::class, 'update']);
     });
 
     // Admin Routes

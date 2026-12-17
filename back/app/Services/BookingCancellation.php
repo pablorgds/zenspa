@@ -14,12 +14,20 @@ class BookingCancellation
     public static function cancel(Booking $booking): Booking
     {
         return SlotOccupancy::run((int) $booking->professional_id, function () use ($booking) {
-            $fresh = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
-            $fresh->update(['status' => Booking::STATUS_CANCELLED]);
-            self::refundOnce($fresh);
-
-            return $fresh;
+            return self::cancelLocked(Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail());
         });
+    }
+
+    /**
+     * The same cancel for a caller that already holds the professional lock and has
+     * re-read the booking under it (SlotOccupancy::run does not nest).
+     */
+    public static function cancelLocked(Booking $booking): Booking
+    {
+        $booking->update(['status' => Booking::STATUS_CANCELLED]);
+        self::refundOnce($booking);
+
+        return $booking;
     }
 
     /**
