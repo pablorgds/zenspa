@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 
 const Header = ({ isMenuOpen, onToggleMenu }) => {
     const navigate = useNavigate();
-    const { user, logout, isAdmin } = useAuth();
+    const { user, logout, isAdmin, isProfessional } = useAuth();
 
     const handleLogout = async () => {
         await logout();
@@ -32,6 +32,7 @@ const Header = ({ isMenuOpen, onToggleMenu }) => {
                         <a href="/#planos">Planos</a>
                         <a href="/#contato">Contato</a>
                         {user && <Link to="/meus-agendamentos">Meus Agendamentos</Link>}
+                        {isProfessional() && <Link to="/agenda">Minha agenda</Link>}
                         {isAdmin() && <Link to="/admin" style={{ color: 'var(--primary)', fontWeight: 'bold' }}>Painel Admin</Link>}
                     </nav>
 

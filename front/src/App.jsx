@@ -19,6 +19,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import DayAgenda from "./pages/admin/DayAgenda";
+import ProfessionalAgenda from "./pages/professional/ProfessionalAgenda";
 
 import PrivateRoute from "./components/PrivateRoute";
 import { AuthProvider } from "./context/AuthContext";
@@ -39,6 +40,11 @@ function App() {
                         <Route path="/admin" element={
                             <PrivateRoute adminOnly>
                                 <AdminDashboard />
+                            </PrivateRoute>
+                        } />
+                        <Route path="/agenda" element={
+                            <PrivateRoute professionalOnly>
+                                <ProfessionalAgenda />
                             </PrivateRoute>
                         } />
                         <Route path="/admin/agenda" element={

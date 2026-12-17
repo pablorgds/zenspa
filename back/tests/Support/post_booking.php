@@ -54,7 +54,7 @@ DB::listen(function ($query) use ($raceDir, $slot, &$seen) {
 try {
     $payload = json_decode($payloadJson, true);
     $path = $argv[7] ?? '/api/bookings';
-    $request = Request::create($path, 'POST', $payload);
+    $request = Request::create($path, $argv[8] ?? 'POST', $payload);
     $request->headers->set('Accept', 'application/json');
     $request->headers->set('Authorization', 'Bearer '.$token);
 

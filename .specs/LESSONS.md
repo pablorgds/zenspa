@@ -64,6 +64,20 @@ _none_
 - evidence: `BOOKING_CANCEL_HOURS_AHEAD` is not in `.env.example`; a non-numeric value becomes 0 (no deadline); the message reads "1 horas" when the limit is 1; admin update writes status and refund in two transactions; a client cancel checks status outside the lock.
 - last seen: 2026-12-17
 
+### L-009 - A method the tests allow can still be blocked by the browser (CORS)
+
+- signal: `bug_found` · recurrence: 1 feature(s) · scope: `back/config/cors.php` · harmful: 0
+- features: mvp-5-professional-agenda
+- evidence: `PATCH /professional/bookings/{id}` passed every feature test but failed in the browser ("Failed to fetch") because `allowed_methods` had no PATCH. Only a real click found it; `CorsPatchTest` now asserts the preflight. Any new HTTP verb needs a preflight check.
+- last seen: 2026-12-17
+
+### L-010 - Notes left open in the MVP-5 review
+
+- signal: `note` · recurrence: 1 feature(s) · scope: `ProfessionalAgendaController`, `/agenda` · harmful: 0
+- features: mvp-5-professional-agenda
+- evidence: the owner check of the PATCH runs before the lock and is not repeated on the re-read row (an admin moving the booking meanwhile); an invalid `status` answers in English; `/agenda` has no header or link back; `user_email` matches case-sensitively on SQLite and not on MySQL; the admin form's PUT sends the whole `pro` object.
+- last seen: 2026-12-17
+
 ## Quarantined (failed when applied - ignore)
 
 _none_

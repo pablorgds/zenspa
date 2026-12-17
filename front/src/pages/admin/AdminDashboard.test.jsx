@@ -9,6 +9,9 @@ vi.mock("../../services/api", () => ({
     api: {
         getServices: vi.fn(),
         getProfessionals: vi.fn(),
+        adminGetProfessionals: vi.fn(),
+        adminCreateProfessional: vi.fn(),
+        adminUpdateProfessional: vi.fn(),
         adminGetBookings: vi.fn(),
         adminUpdateBooking: vi.fn(),
     },
@@ -28,7 +31,7 @@ const booking = {
 describe("admin_modal_stays_open_on_422", () => {
     it("admin_modal_stays_open_on_422", async () => {
         api.getServices.mockResolvedValue([]);
-        api.getProfessionals.mockResolvedValue([{ id: 1, name: "Ana" }]);
+        api.adminGetProfessionals.mockResolvedValue([{ id: 1, name: "Ana" }]);
         api.adminGetBookings.mockResolvedValue([booking]);
         api.adminUpdateBooking.mockRejectedValue({ message: "Horário já reservado." });
         const user = userEvent.setup();
@@ -49,3 +52,54 @@ describe("admin_modal_stays_open_on_422", () => {
         expect(screen.getByRole("heading", { name: "Gerenciar Agendamento" })).toBeInTheDocument();
     });
 });
+
+describe("professional_link_field", () => {
+    const linked = { id: 1, name: "Ana", role: "Massoterapeuta", rating: 5, specialties: ["Massagem"], user: { id: 9, name: "Ana U", email: "ana@example.com" } };
+
+    async function openEdit(user) {
+        api.getServices.mockResolvedValue([]);
+        api.adminGetProfessionals.mockResolvedValue([linked]);
+        render(
+            <MemoryRouter>
+                <AdminDashboard />
+            </MemoryRouter>,
+        );
+        await user.click(await screen.findByRole("button", { name: "Profissionais" }));
+        await user.click(await screen.findByRole("button", { name: "Editar" }));
+        return screen.findByLabelText("E-mail do usuário");
+    }
+
+    it("shows_the_saved_email_and_sends_it_back_unchanged", async () => {
+        api.adminUpdateProfessional.mockResolvedValue({ ...linked });
+        const user = userEvent.setup();
+        const field = await openEdit(user);
+
+        expect(field).toHaveValue("ana@example.com");
+        await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+        expect(api.adminUpdateProfessional).toHaveBeenCalledWith(1, expect.objectContaining({ user_email: "ana@example.com" }));
+    });
+
+    it("clears_the_link_when_the_field_is_emptied", async () => {
+        api.adminUpdateProfessional.mockResolvedValue({ ...linked, user: null });
+        const user = userEvent.setup();
+        const field = await openEdit(user);
+
+        await user.clear(field);
+        await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+        expect(api.adminUpdateProfessional).toHaveBeenCalledWith(1, expect.objectContaining({ user_email: "" }));
+    });
+
+    it("keeps_the_modal_open_and_shows_the_422_message", async () => {
+        api.adminUpdateProfessional.mockRejectedValue({ message: "Este usuário já está ligado a outro profissional." });
+        const user = userEvent.setup();
+        await openEdit(user);
+
+        await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Este usuário já está ligado a outro profissional.");
+        expect(screen.getByLabelText("E-mail do usuário")).toBeInTheDocument();
+    });
+});
+

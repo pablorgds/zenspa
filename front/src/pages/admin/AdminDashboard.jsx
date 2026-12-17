@@ -27,8 +27,9 @@ const AdminDashboard = () => {
     const [isProModalOpen, setIsProModalOpen] = useState(false);
     const [editingPro, setEditingPro] = useState(null);
     const [proFormData, setProFormData] = useState({
-        name: "", role: "", rating: 5.0, specialties: "",
+        name: "", role: "", rating: 5.0, specialties: "", user_email: "",
     });
+    const [proError, setProError] = useState("");
 
     // Modal Reschedule/Booking
     const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -61,7 +62,7 @@ const AdminDashboard = () => {
         setLoading(true);
         const [servs, pros] = await Promise.all([
             api.getServices(),
-            api.getProfessionals()
+            api.adminGetProfessionals()
         ]);
         setServices(servs);
         setProfessionals(pros);
@@ -177,11 +178,12 @@ const AdminDashboard = () => {
     const handleOpenProModal = (pro = null) => {
         if (pro) {
             setEditingPro(pro);
-            setProFormData({ ...pro, specialties: pro.specialties.join(", ") });
+            setProFormData({ ...pro, specialties: pro.specialties.join(", "), user_email: pro.user?.email ?? "" });
         } else {
             setEditingPro(null);
-            setProFormData({ name: "", role: "", rating: 5.0, specialties: "" });
+            setProFormData({ name: "", role: "", rating: 5.0, specialties: "", user_email: "" });
         }
+        setProError("");
         setIsProModalOpen(true);
     };
 
@@ -191,10 +193,15 @@ const AdminDashboard = () => {
             ...proFormData,
             specialties: proFormData.specialties.split(",").map(s => s.trim())
         };
-        if (editingPro) {
-            await api.adminUpdateProfessional(editingPro.id, data);
-        } else {
-            await api.adminCreateProfessional(data);
+        try {
+            if (editingPro) {
+                await api.adminUpdateProfessional(editingPro.id, data);
+            } else {
+                await api.adminCreateProfessional(data);
+            }
+        } catch (err) {
+            setProError(err.message || "Não foi possível salvar o profissional.");
+            return;
         }
         setIsProModalOpen(false);
         loadData();
@@ -613,6 +620,9 @@ const AdminDashboard = () => {
                     <div className="modal-overlay">
                         <div className="card modal-content" style={{ width: 400, padding: 32 }}>
                             <h3>{editingPro ? "Editar" : "Novo"} Profissional</h3>
+                            {proError && (
+                                <p role="alert" style={{ color: "red", fontSize: 13, marginTop: 8 }}>{proError}</p>
+                            )}
                             <form onSubmit={handleProSubmit} style={{ marginTop: 20 }}>
                                 <div style={{ marginBottom: 12 }}>
                                     <label style={{ display: "block", fontSize: 12 }}>Nome</label>
@@ -626,9 +636,13 @@ const AdminDashboard = () => {
                                     <label style={{ display: "block", fontSize: 12 }}>Especialidades (separadas por vírgula)</label>
                                     <input type="text" className="input" style={{ width: "100%", padding: 8 }} value={proFormData.specialties} onChange={e => setProFormData({...proFormData, specialties: e.target.value})} required />
                                 </div>
-                                <div style={{ marginBottom: 20 }}>
+                                <div style={{ marginBottom: 12 }}>
                                     <label style={{ display: "block", fontSize: 12 }}>Avaliação</label>
                                     <input type="number" step="0.1" max="5" min="0" className="input" style={{ width: "100%", padding: 8 }} value={proFormData.rating} onChange={e => setProFormData({...proFormData, rating: e.target.value})} required />
+                                </div>
+                                <div style={{ marginBottom: 20 }}>
+                                    <label htmlFor="pro-user-email" style={{ display: "block", fontSize: 12 }}>E-mail do usuário</label>
+                                    <input id="pro-user-email" type="email" className="input" style={{ width: "100%", padding: 8 }} placeholder="Opcional: dá acesso à agenda deste profissional" value={proFormData.user_email} onChange={e => setProFormData({...proFormData, user_email: e.target.value})} />
                                 </div>
                                 <div style={{ display: "flex", gap: 12 }}>
                                     <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Salvar</button>

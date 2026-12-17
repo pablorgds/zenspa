@@ -44,6 +44,16 @@ export const api = {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
     },
+    async getMe() {
+        const res = await fetch(`${API_URL}/user`, { headers: getHeaders() });
+        if (res.status === 401) {
+            const error = new Error("Sessão expirada.");
+            error.status = 401;
+            throw error;
+        }
+        if (!res.ok) throw new Error("Não foi possível carregar o usuário.");
+        return res.json();
+    },
     async getServices() {
         const res = await fetch(`${API_URL}/services`, { headers: getHeaders() });
         return res.json();
@@ -113,13 +123,21 @@ export const api = {
         return res.status === 204;
     },
     // Admin Professionals
+    async adminGetProfessionals() {
+        const res = await fetch(`${API_URL}/admin/professionals`, { headers: getHeaders() });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
     async adminCreateProfessional(data) {
         const res = await fetch(`${API_URL}/admin/professionals`, {
             method: "POST",
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
-        return res.json();
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     async adminUpdateProfessional(id, data) {
         const res = await fetch(`${API_URL}/admin/professionals/${id}`, {
@@ -127,7 +145,9 @@ export const api = {
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
-        return res.json();
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     async adminDeleteProfessional(id) {
         const res = await fetch(`${API_URL}/admin/professionals/${id}`, {
@@ -221,6 +241,23 @@ export const api = {
             headers: getHeaders(),
         });
         return res.status === 204;
+    },
+    // Professional (a user linked to a professional)
+    async professionalGetAgenda(date) {
+        const res = await fetch(`${API_URL}/professional/agenda?date=${date}`, { headers: getHeaders() });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
+    async professionalUpdateBooking(id, status) {
+        const res = await fetch(`${API_URL}/professional/bookings/${id}`, {
+            method: "PATCH",
+            headers: getHeaders(),
+            body: JSON.stringify({ status }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     // Admin Professional Blocks
     async adminGetBlocks(professionalId) {

@@ -10,6 +10,9 @@ class Professional extends Model
     use HasFactory;
     protected $fillable = ['name', 'role', 'avatar', 'rating', 'specialties'];
 
+    // The link to a user is internal: only admin and the owner's own routes read it.
+    protected $hidden = ['user_id'];
+
     protected $casts = [
         'specialties' => 'array',
         'rating' => 'float',
@@ -18,6 +21,11 @@ class Professional extends Model
     public function availabilities()
     {
         return $this->hasMany(Availability::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function blocks()

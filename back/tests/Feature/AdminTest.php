@@ -18,7 +18,9 @@ class AdminTest extends TestCase
         $response = $this->actingAs($user)
             ->getJson('/api/admin/professionals');
 
-        $response->assertStatus(405);
+        // GET /admin/professionals did not exist (405) before the admin list; now the
+        // admin middleware is what refuses a non-admin.
+        $response->assertStatus(403);
     }
 
     public function test_admin_can_access_admin_routes()
