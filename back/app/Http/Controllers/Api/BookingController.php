@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Transaction;
 use App\Services\SlotOccupancy;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class BookingController extends Controller
@@ -41,6 +42,15 @@ class BookingController extends Controller
 
         if ($booking->status === Booking::STATUS_COMPLETED) {
             return response()->json(['message' => 'Não é possível cancelar um agendamento concluído.'], 422);
+        }
+
+        $hours = (int) config('booking.cancel_hours_ahead');
+        $startsAt = Carbon::parse(Carbon::parse($booking->date)->toDateString().' '.Carbon::parse($booking->time)->format('H:i'));
+
+        if ($startsAt->lt(Carbon::now()->addHours($hours))) {
+            return response()->json([
+                'message' => "Cancelamento só é permitido com pelo menos {$hours} horas de antecedência.",
+            ], 422);
         }
 
         $booking->update(['status' => Booking::STATUS_CANCELLED]);

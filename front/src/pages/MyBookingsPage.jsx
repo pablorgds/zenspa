@@ -210,8 +210,8 @@ const MyBookingsPage = () => {
         try {
             await api.cancelBooking(booking.id);
             loadData();
-        } catch {
-            setError("Não foi possível cancelar o agendamento. Tente novamente.");
+        } catch (err) {
+            setError(err.message || "Não foi possível cancelar o agendamento. Tente novamente.");
         }
     };
 

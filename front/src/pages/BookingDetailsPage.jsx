@@ -54,8 +54,8 @@ const BookingDetailsPage = () => {
         try {
             const updated = await api.cancelBooking(id);
             setBooking(updated);
-        } catch {
-            setError("Não foi possível cancelar o agendamento. Tente novamente.");
+        } catch (err) {
+            setError(err.message || "Não foi possível cancelar o agendamento. Tente novamente.");
         }
     };
 
