@@ -8,6 +8,7 @@ use App\Models\Professional;
 use App\Models\Service;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\BookingCancellation;
 use App\Services\SlotOccupancy;
 use Carbon\Carbon;
 use DateTimeImmutable;
@@ -222,6 +223,7 @@ class AdminBookingController extends Controller
 
         if (! $touchesSchedule && ! $reactivating) {
             $booking->update($validated);
+            $this->refundIfCancelled($booking, $validated);
 
             return response()->json($booking);
         }
@@ -235,6 +237,7 @@ class AdminBookingController extends Controller
 
         if ($sameInterval && ! $reactivating) {
             $booking->update($validated);
+            $this->refundIfCancelled($booking, $validated);
 
             return response()->json($booking);
         }
@@ -270,7 +273,16 @@ class AdminBookingController extends Controller
             return response()->json(['message' => $message], 422);
         }
 
+        $this->refundIfCancelled($updated, $validated);
+
         return response()->json($updated);
+    }
+
+    private function refundIfCancelled(Booking $booking, array $validated): void
+    {
+        if (($validated['status'] ?? null) === Booking::STATUS_CANCELLED) {
+            BookingCancellation::refund($booking);
+        }
     }
 
     public function destroy(Booking $booking)
@@ -282,9 +294,7 @@ class AdminBookingController extends Controller
 
     public function cancel(Booking $booking)
     {
-        $booking->update(['status' => Booking::STATUS_CANCELLED]);
-
-        return response()->json($booking);
+        return response()->json(BookingCancellation::cancel($booking));
     }
 
     private function isCalendarDate(string $date): bool

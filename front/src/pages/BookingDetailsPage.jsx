@@ -35,6 +35,23 @@ const statusStyle = (status) => {
     };
 };
 
+// The API sends service and professional as objects, price as a decimal string and
+// payment_method in snake_case; the page renders flat values.
+const normalizeBooking = (booking) => ({
+    ...booking,
+    service: booking.service?.name ?? booking.service,
+    professionalName: booking.professional?.name ?? booking.professionalName,
+    paymentMethod: booking.payment_method ?? booking.paymentMethod,
+    price: Number(booking.price),
+});
+
+const paymentLabel = (method) => {
+    if (method === "pix") return "Pix";
+    if (method === "card" || method === "cartao_credito") return "Cartão de crédito";
+    if (method === "cartao_debito") return "Cartão de débito";
+    return "Pagamento no local";
+};
+
 const BookingDetailsPage = () => {
     const navigate = useNavigate();
     const { id } = useParams();
@@ -44,7 +61,7 @@ const BookingDetailsPage = () => {
 
     useEffect(() => {
         api.getBooking(id)
-            .then(setBooking)
+            .then((data) => setBooking(normalizeBooking(data)))
             .catch(() => setError("Agendamento não encontrado ou você não tem permissão para visualizá-lo."))
             .finally(() => setLoading(false));
     }, [id]);
@@ -53,9 +70,9 @@ const BookingDetailsPage = () => {
         if (!window.confirm("Deseja cancelar este agendamento?")) return;
         try {
             const updated = await api.cancelBooking(id);
-            setBooking(updated);
-        } catch {
-            setError("Não foi possível cancelar o agendamento. Tente novamente.");
+            setBooking(normalizeBooking(updated));
+        } catch (err) {
+            setError(err.message || "Não foi possível cancelar o agendamento. Tente novamente.");
         }
     };
 
@@ -192,11 +209,7 @@ const BookingDetailsPage = () => {
                                 <div>
                                     <div style={{ fontSize: 12, color: "var(--muted)" }}>Pagamento</div>
                                     <div style={{ fontSize: 14, fontWeight: 600 }}>
-                                        {booking.paymentMethod === "pix"
-                                            ? "Pix"
-                                            : booking.paymentMethod === "card"
-                                                ? "Cartão de crédito"
-                                                : "Pagamento no local"}
+                                        {paymentLabel(booking.paymentMethod)}
                                     </div>
                                 </div>
                             )}

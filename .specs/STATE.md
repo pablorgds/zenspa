@@ -9,10 +9,10 @@
 
 ## Handoff
 
-**Feature**: mvp-3-blocks
-**Where**: S1-S4 commitados, review sem achados, fix pass done. Roadmap marcado.
+**Feature**: mvp-4-cancel-refund
+**Where**: S1-S3 commitados, review com 1 achado corrigido no fix pass, roadmap marcado. Branch feat/mvp-4-cancel-refund sobre feat/mvp-3-professional-blocks (PR #4); sem push.
 **In progress**: none
-**Next step**: MVP-4 no roadmap (antecedência no cancelamento e estorno interno)
+**Next step**: MVP-5 no roadmap (agenda do profissional autenticado) depois dos merges dos PRs #5 e #4
 **Blockers**: none. Rodar testes no container só com `-e DB_CONNECTION=sqlite -e DB_DATABASE=:memory:` (L-003)
 **Uncommitted**: none
-**Branch**: master
+**Branch**: feat/mvp-4-cancel-refund
