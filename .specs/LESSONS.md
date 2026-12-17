@@ -15,6 +15,41 @@ _none_
 - evidence: `front/tsconfig.json` SPEC_DEVIATION in `.specs/features/harness-l2/validation.md` (TypeScript 5.9 exits 2 with TS18002 on `files: []`)
 - last seen: 2026-09-28
 
+### L-002 - Availability lookups on the enum `day_of_week` also match the previous weekday on MySQL
+
+- signal: `bug_found` · recurrence: 1 feature(s) · scope: `back/app/Services/SlotOccupancy.php`, `ProfessionalController` · harmful: 0
+- features: mvp-3-blocks
+- evidence: `whereIn('day_of_week', [(string) $d, $d])` on a MySQL enum column also matches the member at index `$d`, so Tuesday returned Monday's rows too (18 slots instead of 9 in `ProfessionalBlockTest`). Pre-existing; not fixed in MVP-3. Tests that count slots must keep weekdays apart.
+- last seen: 2026-12-17
+
+### L-003 - `php artisan test` inside the dev container wipes the MySQL dev database
+
+- signal: `environment` · recurrence: 1 feature(s) · scope: `docker-compose.dev.yml`, `back/phpunit.xml` · harmful: 1
+- features: mvp-3-blocks
+- evidence: the container env sets `DB_CONNECTION=mysql`; running `php artisan test` there ran `RefreshDatabase` against the dev DB (seed data gone after each run). Run tests with `docker exec -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: zenspa-api php artisan test`.
+- last seen: 2026-12-17
+
+### L-004 - The suite is not green on SQLite at HEAD
+
+- signal: `test_gap` · recurrence: 1 feature(s) · scope: `back/tests/Feature/AdminAvailabilityTest.php` · harmful: 0
+- features: mvp-3-blocks
+- evidence: `AdminAvailabilityTest::test_admin_can_create_availability` asserts `08:00:00` but SQLite stores `08:00`; CI uses SQLite, the earlier MVP verifications ran on MySQL. Pre-existing, not part of MVP-3.
+- last seen: 2026-12-17
+
+### L-005 - A `datetime:Y-m-d H:i` cast also changes how SQLite stores the value
+
+- signal: `bug_found` · recurrence: 1 feature(s) · scope: `back/app/Models/ProfessionalBlock.php` · harmful: 0
+- features: mvp-3-blocks
+- evidence: the custom cast stores `2026-10-05 13:00`; SQLite compares text, so a bound `13:00:00` made `13:00 < 13:00:00` true and hid the wrong slot. Bind with the same `Y-m-d H:i` format.
+- last seen: 2026-12-17
+
+### L-006 - The husky pre-commit hook needs Node on the machine that commits
+
+- signal: `environment` · recurrence: 1 feature(s) · scope: `.husky/pre-commit` · harmful: 0
+- features: mvp-3-blocks
+- evidence: committing from the Ubuntu copy ran `npm run lint` through the Windows npm over a UNC path and failed; Node is not installed in Ubuntu (sudo needs a password).
+- last seen: 2026-12-17
+
 ## Quarantined (failed when applied - ignore)
 
 _none_
