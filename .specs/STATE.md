@@ -10,9 +10,9 @@
 ## Handoff
 
 **Feature**: mvp-3-blocks
-**Where**: plan aprovado; S1 construído e verificado no browser, ainda sem commit (hook de pre-commit precisa de Node no Ubuntu)
-**In progress**: commit de S1, depois S2 a S4
-**Next step**: instalar Node no Ubuntu (ou commitar pelo Windows), commitar skills, plano e S1
-**Blockers**: Node no Ubuntu
-**Uncommitted**: atualização da skill, plano, S1 (back e front)
+**Where**: S1-S4 commitados, review sem achados, fix pass done. Roadmap marcado.
+**In progress**: none
+**Next step**: MVP-4 no roadmap (antecedência no cancelamento e estorno interno)
+**Blockers**: none. Rodar testes no container só com `-e DB_CONNECTION=sqlite -e DB_DATABASE=:memory:` (L-003)
+**Uncommitted**: none
 **Branch**: master

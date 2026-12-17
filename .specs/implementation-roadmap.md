@@ -42,7 +42,7 @@ Limites do que já existe, para não tratar como pronto:
 
 Cada item depende do anterior. Feature test em `back/tests/Feature/` antes da tela. Rotas admin continuam com `auth:sanctum` + `admin`.
 
-### MVP-1 — Integridade dos horários
+### MVP-1 — Integridade dos horários ✅ Concluído em 2026-09-30
 
 A agenda mente enquanto um horário cancelado, sobreposto ou passado puder ser marcado.
 
@@ -73,7 +73,7 @@ A aba atual é uma tabela filtrável. A operação do dia é outra tela.
 
 **Testes:** não-admin recebe 403; admin cria para outro usuário; horário inválido recebe 422; a agenda do dia não lista cancelados como ocupados.
 
-### MVP-3 — Bloqueios pontuais
+### MVP-3 — Bloqueios pontuais ✅ Concluído em 2026-12-17
 
 A grade semanal permanece o padrão. O que falta é a exceção.
 
