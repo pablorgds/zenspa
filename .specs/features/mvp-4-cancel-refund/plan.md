@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "Aprovo o plano"
 **Settled mid-build:** none
-**Review:** 
+**Review:** sent at c303a2e
 **Fix pass:** 
 **Break the plan:** not owed - nenhum terceiro é tocado (o estorno é uma linha na tabela `transactions` do próprio caixa) e nenhuma decisão de armazenamento é de sentido único: o tipo `estorno` já existe e o limite de horas é uma chave de configuração
 
