@@ -84,6 +84,19 @@ class SlotOccupancy
             ->exists();
     }
 
+    public static function blocksOn(int $professionalId, string $date): Collection
+    {
+        $dayStart = Carbon::parse($date)->startOfDay();
+
+        return ProfessionalBlock::query()
+            ->where('professional_id', $professionalId)
+            ->where('starts_at', '<', $dayStart->copy()->addDay()->format('Y-m-d H:i'))
+            ->where('ends_at', '>', $dayStart->format('Y-m-d H:i'))
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
+    }
+
     public static function overlaps(int $professionalId, string $date, string $time, int $durationMinutes, ?int $exceptId = null): bool
     {
         $start = self::minutes($time);

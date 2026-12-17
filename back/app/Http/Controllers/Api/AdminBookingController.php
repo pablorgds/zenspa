@@ -52,6 +52,14 @@ class AdminBookingController extends Controller
                 'id' => $professional->id,
                 'name' => $professional->name,
                 'bookings' => $bookings,
+                'blocks' => SlotOccupancy::blocksOn($professional->id, $date)
+                    ->map(fn ($block) => [
+                        'id' => $block->id,
+                        'starts_at' => $block->starts_at->format('Y-m-d H:i'),
+                        'ends_at' => $block->ends_at->format('Y-m-d H:i'),
+                        'reason' => $block->reason,
+                    ])
+                    ->values(),
                 'free_slots' => SlotOccupancy::freeSlots($professional->id, $date),
             ];
         })->values();
@@ -122,6 +130,12 @@ class AdminBookingController extends Controller
 
             if (! SlotOccupancy::fitsWindow($professionalId, $date, $time, $duration)) {
                 $message = 'Horário fora da disponibilidade do profissional.';
+
+                return null;
+            }
+
+            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
+                $message = 'Horário bloqueado pelo profissional.';
 
                 return null;
             }
@@ -226,6 +240,12 @@ class AdminBookingController extends Controller
         $updated = SlotOccupancy::run($professionalId, function () use (&$message, $booking, $validated, $professionalId, $date, $time, $duration) {
             if (! SlotOccupancy::fitsWindow($professionalId, $date, $time, $duration)) {
                 $message = 'Horário fora da disponibilidade do profissional.';
+
+                return null;
+            }
+
+            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
+                $message = 'Horário bloqueado pelo profissional.';
 
                 return null;
             }
