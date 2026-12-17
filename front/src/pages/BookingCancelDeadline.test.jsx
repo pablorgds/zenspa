@@ -32,7 +32,17 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     api.getBookings.mockResolvedValue([booking]);
-    api.getBooking.mockResolvedValue({ ...booking, service: "Massagem" });
+    // The shape the API really returns for GET /bookings/{id}.
+    api.getBooking.mockResolvedValue({
+        id: 7,
+        status: "pendente",
+        service: { id: 1, name: "Massagem", duration_minutes: 60, price: "160.00" },
+        professional: { id: 2, name: "Ana" },
+        date: "2026-10-05",
+        time: "09:00",
+        price: "160.00",
+        payment_method: "pix",
+    });
     api.cancelBooking.mockRejectedValue(new Error(DEADLINE_MESSAGE));
 });
 
@@ -67,6 +77,36 @@ describe("client_cancel_deadline_message", () => {
         expect(await screen.findByText(DEADLINE_MESSAGE)).toBeTruthy();
         expect(screen.queryByText(/Não foi possível cancelar o agendamento/)).toBeNull();
         expect(screen.getByText("Pendente")).toBeTruthy();
+    });
+
+    it("booking_details_renders_the_real_api_shape_and_shows_the_cancelled_booking", async () => {
+        api.cancelBooking.mockResolvedValue({
+            id: 7,
+            status: "cancelado",
+            service: { id: 1, name: "Massagem" },
+            professional: { id: 2, name: "Ana" },
+            date: "2026-10-05",
+            time: "09:00",
+            price: "160.00",
+            payment_method: "pix",
+        });
+        const user = userEvent.setup();
+        render(
+            <MemoryRouter initialEntries={["/meus-agendamentos/7"]}>
+                <Routes>
+                    <Route path="/meus-agendamentos/:id" element={<BookingDetailsPage />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        expect(await screen.findByText("Massagem")).toBeTruthy();
+        expect(screen.getByText("Ana")).toBeTruthy();
+        expect(screen.getByText("Pix")).toBeTruthy();
+
+        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+        expect(await screen.findByText("Cancelado")).toBeTruthy();
+        expect(screen.getByText("Massagem")).toBeTruthy();
     });
 
     it("my_bookings_falls_back_to_the_generic_text_for_an_error_without_message", async () => {
