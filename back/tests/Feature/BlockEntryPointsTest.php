@@ -130,13 +130,13 @@ class BlockEntryPointsTest extends TestCase
     public function test_agenda_lists_blocks_of_the_day_and_hides_blocked_points(): void
     {
         $pro = $this->pro();
-        $this->block($pro, self::DAY.' 13:00', self::DAY.' 15:00', 'Consulta');
+        $block = $this->block($pro, self::DAY.' 13:00', self::DAY.' 15:00', 'Consulta');
 
         $row = $this->actingAs($this->admin())->getJson('/api/admin/agenda?date='.self::DAY)
             ->assertOk()->json('professionals.0');
 
         $this->assertSame(
-            [['id' => 1, 'starts_at' => self::DAY.' 13:00', 'ends_at' => self::DAY.' 15:00', 'reason' => 'Consulta']],
+            [['id' => $block->id, 'starts_at' => self::DAY.' 13:00', 'ends_at' => self::DAY.' 15:00', 'reason' => 'Consulta']],
             $row['blocks']
         );
         $this->assertNotContains('13:00', $row['free_slots']);
