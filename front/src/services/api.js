@@ -82,7 +82,10 @@ export const api = {
             method: "POST",
             headers: getHeaders(),
         });
-        if (!res.ok) throw new Error("Não foi possível cancelar o agendamento.");
+        if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            throw new Error(body.message || "Não foi possível cancelar o agendamento.");
+        }
         return res.json();
     },
     // Admin Actions
