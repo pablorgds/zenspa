@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Availability;
 use App\Models\Booking;
 use App\Models\Professional;
+use App\Models\ProfessionalBlock;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Connection;
@@ -70,6 +71,61 @@ class SlotOccupancy
             ->exists();
     }
 
+    public static function blocked(int $professionalId, string $date, string $time, int $durationMinutes): bool
+    {
+        $start = Carbon::parse($date.' '.$time);
+        $end = $start->copy()->addMinutes($durationMinutes);
+
+        return ProfessionalBlock::query()
+            ->where('professional_id', $professionalId)
+            // Same minute precision the model stores: SQLite compares these as text.
+            ->where('starts_at', '<', $end->format('Y-m-d H:i'))
+            ->where('ends_at', '>', $start->format('Y-m-d H:i'))
+            ->exists();
+    }
+
+    /**
+     * Ids of active bookings that still matter to a block over [from, to): they cross
+     * the interval and have not already ended.
+     */
+    public static function bookingIdsInInterval(int $professionalId, string $from, string $to): array
+    {
+        $start = Carbon::parse($from);
+        $end = Carbon::parse($to);
+        $now = Carbon::now();
+
+        return Booking::query()
+            ->with('service')
+            ->where('professional_id', $professionalId)
+            ->whereIn('status', self::OCCUPYING)
+            ->whereDate('date', '>=', $start->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $end->toDateString())
+            ->orderBy('id')
+            ->get()
+            ->filter(function (Booking $booking) use ($start, $end, $now) {
+                $bookingStart = Carbon::parse(Carbon::parse($booking->date)->toDateString().' '.Carbon::parse($booking->time)->format('H:i'));
+                $bookingEnd = $bookingStart->copy()->addMinutes((int) $booking->service->duration_minutes);
+
+                return $bookingStart->lt($end) && $bookingEnd->gt($start) && $bookingEnd->gt($now);
+            })
+            ->pluck('id')
+            ->values()
+            ->all();
+    }
+
+    public static function blocksOn(int $professionalId, string $date): Collection
+    {
+        $dayStart = Carbon::parse($date)->startOfDay();
+
+        return ProfessionalBlock::query()
+            ->where('professional_id', $professionalId)
+            ->where('starts_at', '<', $dayStart->copy()->addDay()->format('Y-m-d H:i'))
+            ->where('ends_at', '>', $dayStart->format('Y-m-d H:i'))
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
+    }
+
     public static function overlaps(int $professionalId, string $date, string $time, int $durationMinutes, ?int $exceptId = null): bool
     {
         $start = self::minutes($time);
@@ -124,7 +180,8 @@ class SlotOccupancy
                 $slotTime = $start->format('H:i');
                 $slotAt = Carbon::parse($date.' '.$slotTime);
                 $hiddenByClock = $isToday && $slotAt->lt($now);
-                if (! $hiddenByClock && ! self::pointOccupied($slotTime, $occupying)) {
+                if (! $hiddenByClock && ! self::pointOccupied($slotTime, $occupying)
+                    && ! self::blocked($professionalId, $date, $slotTime, (int) $availability->slot_duration)) {
                     $slots[] = $slotTime;
                 }
                 $start->addMinutes($availability->slot_duration);

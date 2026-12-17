@@ -52,6 +52,36 @@ beforeEach(() => {
     agendaWith([ana]);
 });
 
+describe("agenda_shows_blocks", () => {
+    it("agenda_shows_block_with_reason_beside_bookings", async () => {
+        agendaWith([
+            {
+                ...ana,
+                blocks: [{ id: 7, starts_at: "2026-10-05 13:00", ends_at: "2026-10-05 15:00", reason: "Consulta" }],
+                bookings: [{ id: 1, time: "09:00", status: "pendente", user: { name: "Bia" }, service: { name: "Massagem" } }],
+            },
+        ]);
+
+        renderAgenda();
+
+        const block = await screen.findByText(/Bloqueio/);
+        expect(block.textContent).toContain("13:00");
+        expect(block.textContent).toContain("15:00");
+        expect(block.textContent).toContain("Consulta");
+        expect(screen.getByText("Bia")).toBeTruthy();
+        expect(screen.queryByText("Nenhum horário neste dia.")).toBeNull();
+    });
+
+    it("agenda_day_with_only_a_block_is_not_empty", async () => {
+        agendaWith([{ ...ana, blocks: [{ id: 7, starts_at: "2026-10-05 00:00", ends_at: "2026-10-05 23:59", reason: null }] }]);
+
+        renderAgenda();
+
+        expect(await screen.findByText(/Bloqueio/)).toBeTruthy();
+        expect(screen.queryByText("Nenhum horário neste dia.")).toBeNull();
+    });
+});
+
 describe("agenda_do_dia_link_goes_to_agenda", () => {
     it("agenda_do_dia_link_goes_to_agenda", async () => {
         api.adminGetAgenda.mockReturnValue(new Promise(() => {}));
