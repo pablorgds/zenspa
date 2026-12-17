@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AdminFinancialController;
 use App\Http\Controllers\Api\AdminProfessionalBlockController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\ProfessionalAgendaController;
 use App\Http\Controllers\Api\ProfessionalController;
 use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/bookings', [BookingController::class, 'store']);
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+
+    // Professional routes: a user linked to a professional, scoped by that link
+    Route::middleware('professional')->prefix('professional')->group(function () {
+        Route::get('/agenda', [ProfessionalAgendaController::class, 'agenda']);
+    });
 
     // Admin Routes
     Route::middleware('admin')->prefix('admin')->group(function () {

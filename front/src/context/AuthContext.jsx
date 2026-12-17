@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { api } from "../services/api";
 
 const AuthContext = createContext();
@@ -12,7 +12,32 @@ export const AuthProvider = ({ children }) => {
         }
         return null;
     });
-    const [loading] = useState(false);
+    // True while the stored login is being checked against GET /user, so a route that
+    // depends on a fresh user (a link added or removed after login) does not decide early.
+    const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("token")));
+
+    useEffect(() => {
+        if (!localStorage.getItem("token")) return undefined;
+        let active = true;
+        api.getMe()
+            .then((fresh) => {
+                if (!active) return;
+                localStorage.setItem("user", JSON.stringify(fresh));
+                setUser(fresh);
+            })
+            .catch((err) => {
+                if (!active || err?.status !== 401) return;
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                setUser(null);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const login = async (email, password) => {
         const data = await api.login(email, password);
@@ -43,8 +68,12 @@ export const AuthProvider = ({ children }) => {
         return user && (user.is_admin === 1 || user.is_admin === true);
     };
 
+    const isProfessional = () => {
+        return Boolean(user) && user.professional_id !== null && user.professional_id !== undefined;
+    };
+
     return (
-        <AuthContext.Provider value={{ user, loading, login, logout, register, isAdmin }}>
+        <AuthContext.Provider value={{ user, loading, login, logout, register, isAdmin, isProfessional }}>
             {children}
         </AuthContext.Provider>
     );

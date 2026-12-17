@@ -44,6 +44,16 @@ export const api = {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
     },
+    async getMe() {
+        const res = await fetch(`${API_URL}/user`, { headers: getHeaders() });
+        if (res.status === 401) {
+            const error = new Error("Sessão expirada.");
+            error.status = 401;
+            throw error;
+        }
+        if (!res.ok) throw new Error("Não foi possível carregar o usuário.");
+        return res.json();
+    },
     async getServices() {
         const res = await fetch(`${API_URL}/services`, { headers: getHeaders() });
         return res.json();
@@ -231,6 +241,13 @@ export const api = {
             headers: getHeaders(),
         });
         return res.status === 204;
+    },
+    // Professional (a user linked to a professional)
+    async professionalGetAgenda(date) {
+        const res = await fetch(`${API_URL}/professional/agenda?date=${date}`, { headers: getHeaders() });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     // Admin Professional Blocks
     async adminGetBlocks(professionalId) {
