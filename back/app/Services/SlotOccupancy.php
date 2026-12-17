@@ -84,6 +84,35 @@ class SlotOccupancy
             ->exists();
     }
 
+    /**
+     * Ids of active bookings that still matter to a block over [from, to): they cross
+     * the interval and have not already ended.
+     */
+    public static function bookingIdsInInterval(int $professionalId, string $from, string $to): array
+    {
+        $start = Carbon::parse($from);
+        $end = Carbon::parse($to);
+        $now = Carbon::now();
+
+        return Booking::query()
+            ->with('service')
+            ->where('professional_id', $professionalId)
+            ->whereIn('status', self::OCCUPYING)
+            ->whereDate('date', '>=', $start->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $end->toDateString())
+            ->orderBy('id')
+            ->get()
+            ->filter(function (Booking $booking) use ($start, $end, $now) {
+                $bookingStart = Carbon::parse(Carbon::parse($booking->date)->toDateString().' '.Carbon::parse($booking->time)->format('H:i'));
+                $bookingEnd = $bookingStart->copy()->addMinutes((int) $booking->service->duration_minutes);
+
+                return $bookingStart->lt($end) && $bookingEnd->gt($start) && $bookingEnd->gt($now);
+            })
+            ->pluck('id')
+            ->values()
+            ->all();
+    }
+
     public static function blocksOn(int $professionalId, string $date): Collection
     {
         $dayStart = Carbon::parse($date)->startOfDay();

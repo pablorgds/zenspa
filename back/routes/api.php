@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/professionals/{professional}/availabilities/{availability}', [AdminAvailabilityController::class, 'destroy']);
         Route::get('/professionals/{professional}/blocks', [AdminProfessionalBlockController::class, 'index']);
         Route::post('/professionals/{professional}/blocks', [AdminProfessionalBlockController::class, 'store']);
+        Route::put('/professionals/{professional}/blocks/{block}', [AdminProfessionalBlockController::class, 'update']);
         Route::delete('/professionals/{professional}/blocks/{block}', [AdminProfessionalBlockController::class, 'destroy']);
         Route::get('/financial/summary', [AdminFinancialController::class, 'summary']);
         Route::get('/financial/transactions', [AdminFinancialController::class, 'transactions']);
