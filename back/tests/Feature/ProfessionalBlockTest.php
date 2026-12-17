@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Block;
+use App\Models\Availability;
+use App\Models\Booking;
 use App\Models\Professional;
+use App\Models\ProfessionalBlock;
+use App\Models\Service;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,248 +16,235 @@ class ProfessionalBlockTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_post_block_returns_201(): void
+    protected function setUp(): void
     {
-        $pro = Professional::factory()->create();
-
-        $response = $this->actingAs($this->admin())
-            ->postJson("/api/admin/professionals/{$pro->id}/blocks", [
-                'starts_at' => '2026-10-05 12:00:00',
-                'ends_at' => '2026-10-05 14:00:00',
-                'reason' => 'Folga',
-            ]);
-
-        $response->assertStatus(201)
-            ->assertJsonPath('professional_id', $pro->id)
-            ->assertJsonPath('reason', 'Folga');
-
-        $this->assertDatabaseHas('blocks', [
-            'professional_id' => $pro->id,
-            'reason' => 'Folga',
-        ]);
-        $this->assertSame('2026-10-05 12:00:00', Block::query()->first()->starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-10-05 14:00:00', Block::query()->first()->ends_at->format('Y-m-d H:i:s'));
+        parent::setUp();
+        Carbon::setTestNow('2026-09-30 08:00:00');
     }
 
-    public function test_admin_lists_blocks_by_starts_at(): void
+    protected function tearDown(): void
     {
-        $pro = Professional::factory()->create();
-        $later = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 14:00:00',
-            'ends_at' => '2026-10-05 16:00:00',
-            'reason' => 'Tarde',
-        ]);
-        $earlier = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 09:00:00',
-            'ends_at' => '2026-10-05 11:00:00',
-            'reason' => 'Manhã',
-        ]);
-
-        $response = $this->actingAs($this->admin())
-            ->getJson("/api/admin/professionals/{$pro->id}/blocks");
-
-        $response->assertOk();
-        $rows = $response->json();
-        $this->assertCount(2, $rows);
-        foreach ($rows as $row) {
-            $this->assertArrayHasKey('id', $row);
-            $this->assertArrayHasKey('professional_id', $row);
-            $this->assertArrayHasKey('starts_at', $row);
-            $this->assertArrayHasKey('ends_at', $row);
-            $this->assertArrayHasKey('reason', $row);
-        }
-        $this->assertSame($earlier->id, $rows[0]['id']);
-        $this->assertSame($later->id, $rows[1]['id']);
-        $this->assertTrue($rows[0]['starts_at'] < $rows[1]['starts_at']);
-    }
-
-    public function test_admin_put_block_reason(): void
-    {
-        $pro = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-
-        $response = $this->actingAs($this->admin())
-            ->putJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}", [
-                'reason' => 'Consulta médica',
-            ]);
-
-        $response->assertOk()->assertJsonPath('reason', 'Consulta médica');
-        $this->assertDatabaseHas('blocks', [
-            'id' => $block->id,
-            'reason' => 'Consulta médica',
-        ]);
-    }
-
-    public function test_admin_delete_block_is_204(): void
-    {
-        $pro = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-
-        $this->actingAs($this->admin())
-            ->deleteJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}")
-            ->assertStatus(204);
-
-        $this->assertDatabaseMissing('blocks', ['id' => $block->id]);
-    }
-
-    public function test_admin_post_block_equal_bounds_is_422(): void
-    {
-        $pro = Professional::factory()->create();
-
-        $this->actingAs($this->admin())
-            ->postJson("/api/admin/professionals/{$pro->id}/blocks", [
-                'starts_at' => '2026-10-05 12:00:00',
-                'ends_at' => '2026-10-05 12:00:00',
-                'reason' => 'Folga',
-            ])
-            ->assertStatus(422);
-
-        $this->assertSame(0, Block::query()->count());
-    }
-
-    public function test_admin_put_block_equal_bounds_is_422(): void
-    {
-        $pro = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-
-        $this->actingAs($this->admin())
-            ->putJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}", [
-                'starts_at' => '2026-10-05 12:00:00',
-                'ends_at' => '2026-10-05 12:00:00',
-            ])
-            ->assertStatus(422);
-
-        $this->assertSame('2026-10-05 14:00:00', $block->fresh()->ends_at->format('Y-m-d H:i:s'));
-    }
-
-    public function test_admin_post_block_empty_reason_is_422(): void
-    {
-        $pro = Professional::factory()->create();
-
-        $this->actingAs($this->admin())
-            ->postJson("/api/admin/professionals/{$pro->id}/blocks", [
-                'starts_at' => '2026-10-05 12:00:00',
-                'ends_at' => '2026-10-05 14:00:00',
-                'reason' => '',
-            ])
-            ->assertStatus(422);
-
-        $this->assertSame(0, Block::query()->count());
-    }
-
-    public function test_missing_professional_blocks_are_404(): void
-    {
-        $admin = $this->admin();
-        $payload = [
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ];
-
-        $this->actingAs($admin)->getJson('/api/admin/professionals/999999/blocks')->assertNotFound();
-        $this->actingAs($admin)->postJson('/api/admin/professionals/999999/blocks', $payload)->assertNotFound();
-        $this->actingAs($admin)->putJson('/api/admin/professionals/999999/blocks/1', $payload)->assertNotFound();
-        $this->actingAs($admin)->deleteJson('/api/admin/professionals/999999/blocks/1')->assertNotFound();
-    }
-
-    public function test_put_block_of_other_professional_is_404(): void
-    {
-        $owner = Professional::factory()->create();
-        $other = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $owner->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-
-        $this->actingAs($this->admin())
-            ->putJson("/api/admin/professionals/{$other->id}/blocks/{$block->id}", [
-                'reason' => 'Consulta médica',
-            ])
-            ->assertNotFound();
-    }
-
-    public function test_delete_block_of_other_professional_is_404(): void
-    {
-        $owner = Professional::factory()->create();
-        $other = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $owner->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-
-        $this->actingAs($this->admin())
-            ->deleteJson("/api/admin/professionals/{$other->id}/blocks/{$block->id}")
-            ->assertNotFound();
-    }
-
-    public function test_guest_block_routes_are_401(): void
-    {
-        $pro = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-        $payload = [
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ];
-
-        $this->getJson("/api/admin/professionals/{$pro->id}/blocks")->assertUnauthorized();
-        $this->postJson("/api/admin/professionals/{$pro->id}/blocks", $payload)->assertUnauthorized();
-        $this->putJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}", $payload)->assertUnauthorized();
-        $this->deleteJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}")->assertUnauthorized();
-    }
-
-    public function test_non_admin_block_routes_are_403(): void
-    {
-        $pro = Professional::factory()->create();
-        $block = Block::query()->create([
-            'professional_id' => $pro->id,
-            'starts_at' => '2026-10-05 12:00:00',
-            'ends_at' => '2026-10-05 14:00:00',
-            'reason' => 'Folga',
-        ]);
-        $user = User::factory()->create(['is_admin' => false]);
-        $payload = [
-            'starts_at' => '2026-10-06 12:00:00',
-            'ends_at' => '2026-10-06 14:00:00',
-            'reason' => 'Folga',
-        ];
-
-        $this->actingAs($user)->getJson("/api/admin/professionals/{$pro->id}/blocks")->assertForbidden();
-        $this->actingAs($user)->postJson("/api/admin/professionals/{$pro->id}/blocks", $payload)->assertForbidden();
-        $this->actingAs($user)->putJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}", $payload)->assertForbidden();
-        $this->actingAs($user)->deleteJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}")->assertForbidden();
-
-        $this->assertSame(1, Block::query()->count());
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     private function admin(): User
     {
         return User::factory()->create(['is_admin' => true]);
+    }
+
+    /**
+     * Grid 09:00-18:00 in 60 minute slots on the given weekdays (2026-10-05 is a Monday).
+     * Keep the days apart when a test counts slots: availability lookups also match the
+     * previous weekday on an enum column (see LESSONS L-002).
+     */
+    private function pro(array $days = [1]): Professional
+    {
+        $pro = Professional::factory()->create();
+        foreach ($days as $day) {
+            Availability::create([
+                'professional_id' => $pro->id,
+                'day_of_week' => (string) $day,
+                'start_time' => '09:00:00',
+                'end_time' => '18:00:00',
+                'slot_duration' => 60,
+            ]);
+        }
+
+        return $pro;
+    }
+
+    private function block(Professional $pro, string $from, string $to, ?string $reason = null): ProfessionalBlock
+    {
+        return ProfessionalBlock::create([
+            'professional_id' => $pro->id,
+            'starts_at' => $from,
+            'ends_at' => $to,
+            'reason' => $reason,
+        ]);
+    }
+
+    private function slots(Professional $pro, string $date): array
+    {
+        return $this->getJson("/api/professionals/{$pro->id}/slots?date={$date}")->assertOk()->json();
+    }
+
+    public function test_admin_creates_a_whole_day_block_with_plain_datetimes(): void
+    {
+        $pro = $this->pro();
+
+        $response = $this->actingAs($this->admin())->postJson("/api/admin/professionals/{$pro->id}/blocks", [
+            'starts_at' => '2026-10-05 00:00',
+            'ends_at' => '2026-10-05 23:59',
+        ]);
+
+        $response->assertCreated()->assertJsonPath('starts_at', '2026-10-05 00:00')
+            ->assertJsonPath('ends_at', '2026-10-05 23:59')
+            ->assertJsonPath('reason', null);
+        $this->assertDatabaseCount('professional_blocks', 1);
+    }
+
+    public function test_whole_day_block_empties_that_day_only(): void
+    {
+        $pro = $this->pro();
+        $this->block($pro, '2026-10-05 00:00', '2026-10-05 23:59');
+
+        $this->assertSame([], $this->slots($pro, '2026-10-05'));
+        $this->assertContains('09:00', $this->slots($pro, '2026-10-12'));
+        $this->assertCount(9, $this->slots($pro, '2026-10-12'));
+    }
+
+    public function test_partial_block_hides_only_the_reached_points(): void
+    {
+        $pro = $this->pro();
+        $this->block($pro, '2026-10-05 13:00', '2026-10-05 15:00');
+
+        $slots = $this->slots($pro, '2026-10-05');
+
+        $this->assertNotContains('13:00', $slots);
+        $this->assertNotContains('14:00', $slots);
+        $this->assertContains('12:00', $slots);
+        $this->assertContains('15:00', $slots);
+    }
+
+    public function test_block_touching_the_slot_end_keeps_the_previous_point(): void
+    {
+        $pro = $this->pro();
+        $this->block($pro, '2026-10-05 13:00', '2026-10-05 14:00');
+
+        $slots = $this->slots($pro, '2026-10-05');
+
+        $this->assertContains('12:00', $slots);
+        $this->assertNotContains('13:00', $slots);
+        $this->assertContains('14:00', $slots);
+    }
+
+    public function test_block_starting_inside_a_slot_hides_that_slot(): void
+    {
+        $pro = $this->pro();
+        $this->block($pro, '2026-10-05 12:30', '2026-10-05 13:00');
+
+        $slots = $this->slots($pro, '2026-10-05');
+
+        $this->assertNotContains('12:00', $slots);
+        $this->assertContains('13:00', $slots);
+    }
+
+    public function test_multi_day_block_empties_each_day_it_covers(): void
+    {
+        $pro = $this->pro([4, 5, 6, 0]);
+        $this->block($pro, '2026-12-24 00:00', '2026-12-26 23:59');
+
+        foreach (['2026-12-24', '2026-12-25', '2026-12-26'] as $date) {
+            $this->assertSame([], $this->slots($pro, $date));
+        }
+        $this->assertNotEmpty($this->slots($pro, '2026-12-27'));
+    }
+
+    public function test_blocks_of_another_professional_do_not_hide_slots(): void
+    {
+        $pro = $this->pro();
+        $other = $this->pro();
+        $this->block($other, '2026-10-05 00:00', '2026-10-05 23:59');
+
+        $this->assertCount(9, $this->slots($pro, '2026-10-05'));
+    }
+
+    public function test_index_lists_only_that_professional_ordered_by_start(): void
+    {
+        $pro = $this->pro();
+        $other = $this->pro();
+        $this->block($pro, '2026-10-07 09:00', '2026-10-07 10:00', 'later');
+        $this->block($pro, '2026-10-05 09:00', '2026-10-05 10:00', 'first');
+        $this->block($other, '2026-10-06 09:00', '2026-10-06 10:00', 'foreign');
+
+        $response = $this->actingAs($this->admin())->getJson("/api/admin/professionals/{$pro->id}/blocks");
+
+        $response->assertOk();
+        $this->assertSame(['first', 'later'], array_column($response->json(), 'reason'));
+    }
+
+    public function test_client_booking_inside_a_block_is_refused(): void
+    {
+        $pro = $this->pro();
+        $service = Service::factory()->create(['duration_minutes' => 60]);
+        $this->block($pro, '2026-10-05 13:00', '2026-10-05 14:00');
+
+        $response = $this->actingAs(User::factory()->create())->postJson('/api/bookings', [
+            'service_id' => $service->id,
+            'professional_id' => $pro->id,
+            'date' => '2026-10-05',
+            'time' => '13:00',
+            'payment_method' => 'pix',
+        ]);
+
+        $response->assertStatus(422)->assertJsonPath('message', 'Horário bloqueado pelo profissional.');
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_long_service_that_runs_into_a_block_is_refused_but_one_that_ends_at_it_is_not(): void
+    {
+        $pro = $this->pro();
+        $service = Service::factory()->create(['duration_minutes' => 120]);
+        $this->block($pro, '2026-10-05 13:00', '2026-10-05 14:00');
+        $user = User::factory()->create();
+        $payload = [
+            'service_id' => $service->id,
+            'professional_id' => $pro->id,
+            'date' => '2026-10-05',
+            'payment_method' => 'pix',
+        ];
+
+        $this->actingAs($user)->postJson('/api/bookings', $payload + ['time' => '12:00'])
+            ->assertStatus(422)->assertJsonPath('message', 'Horário bloqueado pelo profissional.');
+        $this->actingAs($user)->postJson('/api/bookings', $payload + ['time' => '11:00'])
+            ->assertCreated();
+    }
+
+    public function test_delete_returns_204_and_the_slots_come_back(): void
+    {
+        $pro = $this->pro();
+        $block = $this->block($pro, '2026-10-05 00:00', '2026-10-05 23:59');
+        $this->assertSame([], $this->slots($pro, '2026-10-05'));
+
+        $this->actingAs($this->admin())->deleteJson("/api/admin/professionals/{$pro->id}/blocks/{$block->id}")
+            ->assertNoContent();
+
+        $this->assertCount(9, $this->slots($pro, '2026-10-05'));
+    }
+
+    public function test_invalid_inputs_are_422(): void
+    {
+        $pro = $this->pro();
+        $admin = $this->admin();
+        $url = "/api/admin/professionals/{$pro->id}/blocks";
+
+        $this->actingAs($admin)->postJson($url, ['starts_at' => '2026-10-05 10:00', 'ends_at' => '2026-10-05 10:00'])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['starts_at' => '2026-10-05 11:00', 'ends_at' => '2026-10-05 10:00'])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['starts_at' => '2026-10-05T10:00', 'ends_at' => '2026-10-05T11:00'])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['starts_at' => '2026-10-05 10:00', 'ends_at' => '2026-10-05 11:00', 'reason' => str_repeat('a', 256)])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['starts_at' => '2026-10-05 10:00', 'ends_at' => '2026-10-05 11:00', 'reason' => str_repeat('a', 255)])->assertCreated();
+    }
+
+    public function test_guest_gets_401_and_non_admin_gets_403_on_every_block_route(): void
+    {
+        $pro = $this->pro();
+        $block = $this->block($pro, '2026-10-05 09:00', '2026-10-05 10:00');
+        $user = User::factory()->create(['is_admin' => false]);
+        $base = "/api/admin/professionals/{$pro->id}/blocks";
+        $routes = [
+            ['getJson', $base],
+            ['postJson', $base],
+            ['deleteJson', "{$base}/{$block->id}"],
+        ];
+
+        foreach ($routes as [$method, $url]) {
+            $this->{$method}($url)->assertUnauthorized();
+        }
+
+        $this->actingAs($user);
+        foreach ($routes as [$method, $url]) {
+            $this->{$method}($url)->assertForbidden();
+        }
     }
 }

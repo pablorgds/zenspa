@@ -8,18 +8,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('blocks', function (Blueprint $table) {
+        Schema::create('professional_blocks', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('professional_id')->constrained()->onDelete('cascade');
+            $table->foreignId('professional_id')->constrained()->cascadeOnDelete();
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
-            $table->string('reason');
+            $table->string('reason', 255)->nullable();
             $table->timestamps();
+
+            $table->index(['professional_id', 'starts_at', 'ends_at']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('blocks');
+        Schema::dropIfExists('professional_blocks');
     }
 };

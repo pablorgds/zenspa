@@ -52,6 +52,14 @@ class AdminBookingController extends Controller
                 'id' => $professional->id,
                 'name' => $professional->name,
                 'bookings' => $bookings,
+                'blocks' => SlotOccupancy::blocksOn($professional->id, $date)
+                    ->map(fn ($block) => [
+                        'id' => $block->id,
+                        'starts_at' => $block->starts_at->format('Y-m-d H:i'),
+                        'ends_at' => $block->ends_at->format('Y-m-d H:i'),
+                        'reason' => $block->reason,
+                    ])
+                    ->values(),
                 'free_slots' => SlotOccupancy::freeSlots($professional->id, $date),
             ];
         })->values();
@@ -126,14 +134,14 @@ class AdminBookingController extends Controller
                 return null;
             }
 
-            if (SlotOccupancy::overlaps($professionalId, $date, $time, $duration)) {
-                $message = 'Horário já reservado.';
+            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
+                $message = 'Horário bloqueado pelo profissional.';
 
                 return null;
             }
 
-            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
-                $message = 'Horário bloqueado.';
+            if (SlotOccupancy::overlaps($professionalId, $date, $time, $duration)) {
+                $message = 'Horário já reservado.';
 
                 return null;
             }
@@ -207,7 +215,12 @@ class AdminBookingController extends Controller
             || array_key_exists('date', $validated)
             || array_key_exists('time', $validated);
 
-        if (! $touchesSchedule) {
+        // Putting a cancelled booking back on the agenda takes the interval again, so it
+        // goes through the same lock, block and overlap checks as a new booking.
+        $reactivating = $booking->status === Booking::STATUS_CANCELLED
+            && in_array($validated['status'] ?? null, SlotOccupancy::OCCUPYING, true);
+
+        if (! $touchesSchedule && ! $reactivating) {
             $booking->update($validated);
 
             return response()->json($booking);
@@ -220,7 +233,7 @@ class AdminBookingController extends Controller
             && $date === Carbon::parse($booking->date)->toDateString()
             && $time === Carbon::parse($booking->time)->format('H:i');
 
-        if ($sameInterval) {
+        if ($sameInterval && ! $reactivating) {
             $booking->update($validated);
 
             return response()->json($booking);
@@ -229,21 +242,21 @@ class AdminBookingController extends Controller
         $duration = (int) $booking->service->duration_minutes;
         $message = null;
 
-        $updated = SlotOccupancy::run($professionalId, function () use (&$message, $booking, $validated, $professionalId, $date, $time, $duration) {
-            if (! SlotOccupancy::fitsWindow($professionalId, $date, $time, $duration)) {
+        $updated = SlotOccupancy::run($professionalId, function () use (&$message, $booking, $validated, $professionalId, $date, $time, $duration, $sameInterval) {
+            if (! $sameInterval && ! SlotOccupancy::fitsWindow($professionalId, $date, $time, $duration)) {
                 $message = 'Horário fora da disponibilidade do profissional.';
+
+                return null;
+            }
+
+            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
+                $message = 'Horário bloqueado pelo profissional.';
 
                 return null;
             }
 
             if (SlotOccupancy::overlaps($professionalId, $date, $time, $duration, $booking->id)) {
                 $message = 'Horário já reservado.';
-
-                return null;
-            }
-
-            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
-                $message = 'Horário bloqueado.';
 
                 return null;
             }

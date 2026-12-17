@@ -56,7 +56,7 @@ const DayAgenda = () => {
     }, [date]);
 
     const dayEmpty = professionals.every(
-        (pro) => pro.bookings.length === 0 && pro.free_slots.length === 0,
+        (pro) => pro.bookings.length === 0 && pro.free_slots.length === 0 && (pro.blocks ?? []).length === 0,
     );
 
     async function changeStatus(booking, status) {
@@ -165,6 +165,12 @@ const DayAgenda = () => {
                 {!loading && !error && professionals.map((pro) => (
                     <article key={pro.id} className="card" style={{ padding: 16, marginBottom: 16 }}>
                         <h3>{pro.name}</h3>
+                        {(pro.blocks ?? []).map((block) => (
+                            <p key={`block-${block.id}`} style={{ marginTop: 12 }}>
+                                Bloqueio: {block.starts_at} até {block.ends_at}
+                                {block.reason ? ` - ${block.reason}` : ""}
+                            </p>
+                        ))}
                         {pro.bookings.map((booking) => (
                             <div key={booking.id} style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 12 }}>
                                 <span>{booking.time}</span>
