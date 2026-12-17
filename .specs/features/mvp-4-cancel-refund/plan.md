@@ -3,7 +3,7 @@
 **Approved**: 2026-12-17 - user: "Aprovo o plano"
 **Settled mid-build:** none
 **Review:** sent at c303a2e
-**Fix pass:** 
+**Fix pass:** done - BookingDetailsPage now normalizes the API shape (service/professional objects, decimal price, payment_method) so criterion 7 works there; notes not fixed
 **Break the plan:** not owed - nenhum terceiro é tocado (o estorno é uma linha na tabela `transactions` do próprio caixa) e nenhuma decisão de armazenamento é de sentido único: o tipo `estorno` já existe e o limite de horas é uma chave de configuração
 
 ## Problem

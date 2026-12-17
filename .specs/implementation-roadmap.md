@@ -87,7 +87,7 @@ A grade semanal permanece o padrão. O que falta é a exceção.
 
 **Testes:** dia bloqueado não oferece slots; intervalo parcial esconde só os horários atingidos; bloqueio sobre agendamento ativo retorna 422.
 
-### MVP-4 — Cancelamento com antecedência e caixa coerente
+### MVP-4 — Cancelamento com antecedência e caixa coerente ✅ Concluído em 2026-12-17
 
 **Backend**
 

@@ -50,6 +50,20 @@ _none_
 - evidence: committing from the Ubuntu copy ran `npm run lint` through the Windows npm over a UNC path and failed; Node is not installed in Ubuntu (sudo needs a password).
 - last seen: 2026-12-17
 
+### L-007 - A page can be untested against the real API shape and never have rendered real data
+
+- signal: `bug_found` · recurrence: 1 feature(s) · scope: `front/src/pages/BookingDetailsPage.jsx` · harmful: 0
+- features: mvp-4-cancel-refund
+- evidence: the details page expected a flat `service` string and `professionalName`; the API sends objects, so it went blank. A mocked page test using the same wrong shape hid it; only the reviewer's stub of the real response showed it. Build front tests with the shape the API returns.
+- last seen: 2026-12-17
+
+### L-008 - Small config and copy gaps left as notes in the MVP-4 review
+
+- signal: `note` · recurrence: 1 feature(s) · scope: `back/config/booking.php`, `.env.example` · harmful: 0
+- features: mvp-4-cancel-refund
+- evidence: `BOOKING_CANCEL_HOURS_AHEAD` is not in `.env.example`; a non-numeric value becomes 0 (no deadline); the message reads "1 horas" when the limit is 1; admin update writes status and refund in two transactions; a client cancel checks status outside the lock.
+- last seen: 2026-12-17
+
 ## Quarantined (failed when applied - ignore)
 
 _none_
