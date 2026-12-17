@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin Routes
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::apiResource('services', ServiceController::class)->except(['index']);
+        Route::get('/professionals', [ProfessionalController::class, 'adminIndex']);
         Route::apiResource('professionals', ProfessionalController::class)->except(['index']);
         Route::get('/agenda', [AdminBookingController::class, 'agenda']);
         Route::get('/bookings', [AdminBookingController::class, 'index']);

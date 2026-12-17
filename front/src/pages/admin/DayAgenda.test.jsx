@@ -10,6 +10,7 @@ vi.mock("../../services/api", () => ({
     api: {
         getServices: vi.fn(),
         getProfessionals: vi.fn(),
+        adminGetProfessionals: vi.fn(),
         adminGetBookings: vi.fn(),
         adminUpdateBooking: vi.fn(),
         adminCancelBooking: vi.fn(),
@@ -49,6 +50,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     api.getServices.mockResolvedValue([{ id: 1, name: "Massagem" }]);
     api.getProfessionals.mockResolvedValue([{ id: 1, name: "Ana" }]);
+    api.adminGetProfessionals.mockResolvedValue([{ id: 1, name: "Ana" }]);
     agendaWith([ana]);
 });
 

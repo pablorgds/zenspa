@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
+use App\Models\Professional;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,7 @@ class AuthController extends Controller
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => $this->payload($user)
         ]);
     }
 
@@ -49,7 +50,7 @@ class AuthController extends Controller
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => $this->payload($user)
         ]);
     }
 
@@ -64,7 +65,7 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        return response()->json($this->payload($request->user()));
     }
 
     public function updateProfile(Request $request)
@@ -77,6 +78,16 @@ class AuthController extends Controller
 
         $user->update($validated);
 
-        return response()->json($user);
+        return response()->json($this->payload($user));
+    }
+
+    /**
+     * The user as the SPA stores it: the row plus the id of the professional it is linked to.
+     */
+    private function payload(User $user): array
+    {
+        return $user->toArray() + [
+            'professional_id' => Professional::query()->where('user_id', $user->id)->value('id'),
+        ];
     }
 }

@@ -113,13 +113,21 @@ export const api = {
         return res.status === 204;
     },
     // Admin Professionals
+    async adminGetProfessionals() {
+        const res = await fetch(`${API_URL}/admin/professionals`, { headers: getHeaders() });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
     async adminCreateProfessional(data) {
         const res = await fetch(`${API_URL}/admin/professionals`, {
             method: "POST",
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
-        return res.json();
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     async adminUpdateProfessional(id, data) {
         const res = await fetch(`${API_URL}/admin/professionals/${id}`, {
@@ -127,7 +135,9 @@ export const api = {
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
-        return res.json();
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
     },
     async adminDeleteProfessional(id) {
         const res = await fetch(`${API_URL}/admin/professionals/${id}`, {
