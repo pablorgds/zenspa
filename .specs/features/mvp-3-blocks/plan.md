@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "Aprovo o plano"
 **Settled mid-build:** none
-**Review:** 
+**Review:** sent at 44fcef5
 **Fix pass:** 
 **Break the plan:** round 1 - critical: 1 - reativar um agendamento `cancelado` por `PUT` só de status furava o bloqueio e a sobreposição; criterion 19 e a nota em Shape 4 fecham o caminho; high 2 (`concluído` impede bloquear o dia de hoje) virou a pergunta Q1 e as linhas de Assumptions; high 3 (lista de horários vs. duração do serviço) virou criterion 3 reescrito e 3a; high 4 (formato de data) virou criterion 1 e 9
 
