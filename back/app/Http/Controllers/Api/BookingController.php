@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Transaction;
+use App\Services\BookingCancellation;
 use App\Services\SlotOccupancy;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class BookingController extends Controller
             ], 422);
         }
 
-        $booking->update(['status' => Booking::STATUS_CANCELLED]);
+        $booking = BookingCancellation::cancel($booking);
 
         return response()->json($booking->load(['service', 'professional']));
     }
