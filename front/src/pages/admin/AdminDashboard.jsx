@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
+import ProfessionalBlocks from "../../components/admin/ProfessionalBlocks";
 import "../../styles/sections.css";
 
 const AdminDashboard = () => {
@@ -714,6 +715,8 @@ const AdminDashboard = () => {
                                 )}
                             </div>
                         )}
+
+                        {selectedProForAvail && <ProfessionalBlocks professionalId={selectedProForAvail} />}
                     </div>
                 )}
 

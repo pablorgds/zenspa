@@ -20,6 +20,11 @@ class Professional extends Model
         return $this->hasMany(Availability::class);
     }
 
+    public function blocks()
+    {
+        return $this->hasMany(ProfessionalBlock::class);
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);

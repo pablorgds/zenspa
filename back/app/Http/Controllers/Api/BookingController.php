@@ -78,6 +78,12 @@ class BookingController extends Controller
                 return null;
             }
 
+            if (SlotOccupancy::blocked($professionalId, $date, $time, $duration)) {
+                $message = 'Horário bloqueado pelo profissional.';
+
+                return null;
+            }
+
             if (SlotOccupancy::overlaps($professionalId, $date, $time, $duration)) {
                 $message = 'Horário já reservado.';
 

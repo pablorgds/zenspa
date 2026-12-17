@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AdminAvailabilityController;
 use App\Http\Controllers\Api\AdminBookingController;
 use App\Http\Controllers\Api\AdminFinancialController;
+use App\Http\Controllers\Api\AdminProfessionalBlockController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\ProfessionalController;
@@ -36,6 +37,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/professionals/{professional}/availabilities', [AdminAvailabilityController::class, 'store']);
         Route::put('/professionals/{professional}/availabilities/{availability}', [AdminAvailabilityController::class, 'update']);
         Route::delete('/professionals/{professional}/availabilities/{availability}', [AdminAvailabilityController::class, 'destroy']);
+        Route::get('/professionals/{professional}/blocks', [AdminProfessionalBlockController::class, 'index']);
+        Route::post('/professionals/{professional}/blocks', [AdminProfessionalBlockController::class, 'store']);
+        Route::delete('/professionals/{professional}/blocks/{block}', [AdminProfessionalBlockController::class, 'destroy']);
         Route::get('/financial/summary', [AdminFinancialController::class, 'summary']);
         Route::get('/financial/transactions', [AdminFinancialController::class, 'transactions']);
     });

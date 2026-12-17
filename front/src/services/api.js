@@ -219,6 +219,33 @@ export const api = {
         });
         return res.status === 204;
     },
+    // Admin Professional Blocks
+    async adminGetBlocks(professionalId) {
+        const res = await fetch(`${API_URL}/admin/professionals/${professionalId}/blocks`, {
+            headers: getHeaders(),
+        });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
+    async adminCreateBlock(professionalId, data) {
+        const res = await fetch(`${API_URL}/admin/professionals/${professionalId}/blocks`, {
+            method: "POST",
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        const body = await res.json();
+        if (!res.ok) throw body;
+        return body;
+    },
+    async adminDeleteBlock(professionalId, blockId) {
+        const res = await fetch(`${API_URL}/admin/professionals/${professionalId}/blocks/${blockId}`, {
+            method: "DELETE",
+            headers: getHeaders(),
+        });
+        if (res.status === 204) return true;
+        throw await res.json();
+    },
     // Admin Financial
     async adminGetFinancialSummary(period = "daily") {
         const res = await fetch(`${API_URL}/admin/financial/summary?period=${period}`, {

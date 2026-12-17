@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Availability;
 use App\Models\Booking;
 use App\Models\Professional;
+use App\Models\ProfessionalBlock;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Connection;
@@ -70,6 +71,19 @@ class SlotOccupancy
             ->exists();
     }
 
+    public static function blocked(int $professionalId, string $date, string $time, int $durationMinutes): bool
+    {
+        $start = Carbon::parse($date.' '.$time);
+        $end = $start->copy()->addMinutes($durationMinutes);
+
+        return ProfessionalBlock::query()
+            ->where('professional_id', $professionalId)
+            // Same minute precision the model stores: SQLite compares these as text.
+            ->where('starts_at', '<', $end->format('Y-m-d H:i'))
+            ->where('ends_at', '>', $start->format('Y-m-d H:i'))
+            ->exists();
+    }
+
     public static function overlaps(int $professionalId, string $date, string $time, int $durationMinutes, ?int $exceptId = null): bool
     {
         $start = self::minutes($time);
@@ -124,7 +138,8 @@ class SlotOccupancy
                 $slotTime = $start->format('H:i');
                 $slotAt = Carbon::parse($date.' '.$slotTime);
                 $hiddenByClock = $isToday && $slotAt->lt($now);
-                if (! $hiddenByClock && ! self::pointOccupied($slotTime, $occupying)) {
+                if (! $hiddenByClock && ! self::pointOccupied($slotTime, $occupying)
+                    && ! self::blocked($professionalId, $date, $slotTime, (int) $availability->slot_duration)) {
                     $slots[] = $slotTime;
                 }
                 $start->addMinutes($availability->slot_duration);
