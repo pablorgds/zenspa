@@ -104,13 +104,16 @@ class AdminAvailabilityTest extends TestCase
             ->assertStatus(201)
             ->assertJsonStructure(['id', 'professional_id', 'day_of_week', 'start_time', 'end_time', 'slot_duration']);
 
-        $this->assertDatabaseHas('availabilities', [
-            'professional_id' => $pro->id,
-            'day_of_week'     => 2,
-            'start_time'      => '08:00:00',
-            'end_time'        => '17:00:00',
-            'slot_duration'   => 60,
-        ]);
+        // MySQL stores TIME as HH:MM:SS and SQLite keeps the text as sent.
+        $this->assertTrue(
+            Availability::query()
+                ->where('professional_id', $pro->id)
+                ->where('day_of_week', 2)
+                ->whereIn('start_time', ['08:00', '08:00:00'])
+                ->whereIn('end_time', ['17:00', '17:00:00'])
+                ->where('slot_duration', 60)
+                ->exists()
+        );
     }
 
     public function test_admin_can_update_availability()
